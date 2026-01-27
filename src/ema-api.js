@@ -26,14 +26,20 @@ async function makeEmaRequest(url) {
       }
     });
 
-    const data = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+    const json = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
 
-    // Validate response is an array
-    if (!Array.isArray(data)) {
-      throw new Error('EMA API returned non-array response');
+    // EMA API now returns {meta: {...}, data: [...]} format
+    // Handle both new format and legacy array format
+    if (json.data && Array.isArray(json.data)) {
+      return json.data;
     }
 
-    return data;
+    // Legacy format: direct array
+    if (Array.isArray(json)) {
+      return json;
+    }
+
+    throw new Error('EMA API returned unexpected response format (expected array or {data: [...]})');
   } catch (error) {
     if (error.code === 'ECONNABORTED') {
       throw new Error('EMA API request timeout (30s exceeded)');
